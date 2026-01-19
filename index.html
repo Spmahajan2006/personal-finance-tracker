@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Personal Finance Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root{
+          --bg:#f8fafc;
+          --card:#ffffff;
+          --text:#0f172a;
+          --primary:#6366f1;
+          --income:#22c55e;
+          --expense:#ef4444;
+          --shadow:0 10px 25px rgba(0,0,0,0.08);
+        }
+
+        body.dark{
+          --bg:#0f172a;
+          --card:#1e293b;
+          --text:#e5e7eb;
+          --shadow:0 15px 30px rgba(0,0,0,0.4);
+        }
+
+        *{
+          box-sizing:border-box;
+          font-family:Inter,system-ui,sans-serif;
+        }
+
+        body{
+          margin:0;
+          background:var(--bg);
+          color:var(--text);
+          transition:.3s;
+        }
+
+        /* HEADER */
+        header{
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          padding:18px 28px;
+          background:var(--card);
+          box-shadow:var(--shadow);
+        }
+
+        header h1{
+          font-size:22px;
+        }
+
+        .header-actions button{
+          margin-left:10px;
+          padding:8px 14px;
+          border:none;
+          border-radius:8px;
+          background:var(--primary);
+          color:#fff;
+          cursor:pointer;
+        }
+
+        /* DASHBOARD */
+        .dashboard{
+          padding:25px;
+          display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+          gap:20px;
+        }
+
+        .card{
+          background:var(--card);
+          padding:20px;
+          border-radius:18px;
+          box-shadow:var(--shadow);
+        }
+
+        .card h3{
+          font-size:14px;
+          opacity:.7;
+          margin:0;
+        }
+
+        .card p{
+          font-size:26px;
+          margin:8px 0 0;
+          font-weight:600;
+        }
+
+        .income p{color:var(--income)}
+        .expense p{color:var(--expense)}
+
+        /* SECTIONS */
+        section{
+          background:var(--card);
+          margin:20px;
+          padding:25px;
+          border-radius:18px;
+          box-shadow:var(--shadow);
+        }
+
+        /* FORM */
+        form{
+          display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+          gap:14px;
+        }
+
+        input,select{
+          padding:12px;
+          border-radius:10px;
+          border:1px solid #cbd5f5;
+          background:transparent;
+          color:var(--text);
+        }
+
+        form button{
+          background:var(--primary);
+          color:#fff;
+          border:none;
+          border-radius:10px;
+          cursor:pointer;
+        }
+
+        /* TRANSACTIONS */
+        ul{
+          list-style:none;
+          padding:0;
+        }
+
+        li{
+          display:flex;
+          justify-content:space-between;
+          padding:12px 0;
+          border-bottom:1px solid #e5e7eb;
+        }
+
+        li span.income{color:var(--income)}
+        li span.expense{color:var(--expense)}
+
+        li button{
+          background:none;
+          border:none;
+          cursor:pointer;
+          font-size:16px;
+        }
+
+        /* MODAL */
+        .modal{
+          display:none;
+          position:fixed;
+          inset:0;
+          background:rgba(0,0,0,.4);
+        }
+
+        .modal-content{
+          background:var(--card);
+          color:var(--text);
+          width:90%;
+          max-width:500px;
+          margin:10% auto;
+          padding:25px;
+          border-radius:16px;
+        }
+
+        .close{
+          float:right;
+          cursor:pointer;
+          font-size:22px;
+        }
+
+        @media(max-width:768px){
+          .dashboard{grid-template-columns:1fr;}
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>💰 Personal Finance Tracker</h1>
+    <div class="header-actions">
+        <button id="themeToggle">🌙</button>
+        <button id="helpBtn">24/7 Help</button>
+    </div>
+</header>
+
+<div class="dashboard">
+    <div class="card income">
+        <h3>Total Income</h3>
+        <p id="income">₹0</p>
+    </div>
+    <div class="card expense">
+        <h3>Total Expense</h3>
+        <p id="expense">₹0</p>
+    </div>
+    <div class="card">
+        <h3>Balance</h3>
+        <p id="balance">₹0</p>
+    </div>
+</div>
+
+<section>
+    <h2>Add Transaction</h2>
+    <form id="form">
+        <input type="number" id="amount" placeholder="Amount" required>
+        <select id="type" required>
+            <option value="">Type</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+        </select>
+        <select id="category" required>
+            <option value="">Category</option>
+            <option>Food</option>
+            <option>Travel</option>
+            <option>Rent</option>
+            <option>Shopping</option>
+            <option>Health</option>
+            <option>Other</option>
+        </select>
+        <input type="date" id="date" required>
+        <input type="text" id="note" placeholder="Note (optional)">
+        <button>Add</button>
+    </form>
+</section>
+
+<section>
+    <h2>Transactions</h2>
+    <ul id="list"></ul>
+</section>
+
+<section>
+    <canvas id="chart"></canvas>
+</section>
+
+<!-- HELP MODAL -->
+<div class="modal" id="helpModal">
+    <div class="modal-content">
+        <span class="close" id="closeHelp">&times;</span>
+        <h2>24/7 Support 💬</h2>
+        <p>✔ Data stored safely in your browser</p>
+        <p>✔ No internet needed</p>
+        <p>✔ Delete/edit anytime</p>
+        <p><b>Email:</b> support@financetracker.com</p>
+        <p><b>Availability:</b> 24/7 Frontend Help System</p>
+    </div>
+</div>
+
+<script>
+    let transactions=JSON.parse(localStorage.getItem("transactions"))||[];
+    const incomeEl=document.getElementById("income");
+    const expenseEl=document.getElementById("expense");
+    const balanceEl=document.getElementById("balance");
+    const list=document.getElementById("list");
+    const ctx=document.getElementById("chart");
+    let chart;
+
+    /* UPDATE UI */
+    function update(){
+      let income=0,expense=0;
+      list.innerHTML="";
+      transactions.forEach((t,i)=>{
+        t.type==="income"?income+=t.amount:expense+=t.amount;
+        const li=document.createElement("li");
+        li.innerHTML=`
+          <span class="${t.type}">${t.category} - ₹${t.amount}</span>
+          <button onclick="removeTx(${i})">❌</button>`;
+        list.appendChild(li);
+      });
+      incomeEl.textContent=`₹${income}`;
+      expenseEl.textContent=`₹${expense}`;
+      balanceEl.textContent=`₹${income-expense}`;
+      localStorage.setItem("transactions",JSON.stringify(transactions));
+      drawChart();
+    }
+
+    /* CHART */
+    function drawChart(){
+      const data={};
+      transactions.filter(t=>t.type==="expense")
+      .forEach(t=>data[t.category]=(data[t.category]||0)+t.amount);
+      if(chart)chart.destroy();
+      chart=new Chart(ctx,{
+        type:"doughnut",
+        data:{labels:Object.keys(data),
+        datasets:[{data:Object.values(data),
+        backgroundColor:["#ef4444","#f97316","#eab308","#22c55e","#3b82f6","#a855f7"]}]}
+      });
+    }
+
+    /* ADD */
+    document.getElementById("form").addEventListener("submit",e=>{
+      e.preventDefault();
+      transactions.push({
+        amount:+amount.value,
+        type:type.value,
+        category:category.value,
+        date:date.value,
+        note:note.value
+      });
+      e.target.reset();
+      update();
+    });
+
+    /* DELETE */
+    function removeTx(i){
+      if(confirm("Delete transaction?")){
+        transactions.splice(i,1);
+        update();
+      }
+    }
+
+    /* DARK MODE */
+    const toggle=document.getElementById("themeToggle");
+    if(localStorage.getItem("theme")==="dark")document.body.classList.add("dark");
+    toggle.onclick=()=>{
+      document.body.classList.toggle("dark");
+      localStorage.setItem("theme",document.body.classList.contains("dark")?"dark":"light");
+    };
+
+    /* HELP */
+    helpBtn.onclick=()=>helpModal.style.display="block";
+    closeHelp.onclick=()=>helpModal.style.display="none";
+
+    update();
+</script>
+
+</body>
+</html>
